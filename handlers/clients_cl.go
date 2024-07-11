@@ -21,28 +21,28 @@ func ClientsCL(w http.ResponseWriter, r *http.Request) {
 	)
 
 	var pageTemplate = templates.GetTemplate(clientsTemplateFiles...)
-	data := InitPageData(w, r, "clients/consensus", "/clients/consensus", "Clients", clientsTemplateFiles)
+	data := InitPageData(w, r, "clients/consensus", "/clients/consensus", "Consensus clients", clientsTemplateFiles)
 
 	var pageError error
 	pageError = services.GlobalCallRateLimiter.CheckCallLimit(r, 1)
 	if pageError == nil {
-		data.Data, pageError = getClientsPageData()
+		data.Data, pageError = getCLClientsPageData()
 	}
 	if pageError != nil {
 		handlePageError(w, r, pageError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html")
-	if handleTemplateError(w, r, "clients_cl.go", "Clients", "", pageTemplate.ExecuteTemplate(w, "layout", data)) != nil {
+	if handleTemplateError(w, r, "clients_cl.go", "Consensus clients", "", pageTemplate.ExecuteTemplate(w, "layout", data)) != nil {
 		return // an error has occurred and was processed
 	}
 }
 
-func getClientsPageData() (*models.ClientsCLPageData, error) {
+func getCLClientsPageData() (*models.ClientsCLPageData, error) {
 	pageData := &models.ClientsCLPageData{}
-	pageCacheKey := "clients"
+	pageCacheKey := "clients/consensus"
 	pageRes, pageErr := services.GlobalFrontendCache.ProcessCachedPage(pageCacheKey, true, pageData, func(pageCall *services.FrontendCacheProcessingPage) interface{} {
-		pageData, cacheTimeout := buildClientsPageData()
+		pageData, cacheTimeout := buildCLClientsPageData()
 		pageCall.CacheTimeout = cacheTimeout
 		return pageData
 	})
@@ -56,7 +56,7 @@ func getClientsPageData() (*models.ClientsCLPageData, error) {
 	return pageData, pageErr
 }
 
-func buildPeerMapData() *models.ClientCLPageDataPeerMap {
+func buildCLPeerMapData() *models.ClientCLPageDataPeerMap {
 	peerMap := &models.ClientCLPageDataPeerMap{
 		ClientPageDataMapNode: []*models.ClientCLPageDataPeerMapNode{},
 		ClientDataMapEdges:    []*models.ClientCLDataMapPeerMapEdge{},
@@ -65,7 +65,7 @@ func buildPeerMapData() *models.ClientCLPageDataPeerMap {
 	nodes := make(map[string]*models.ClientCLPageDataPeerMapNode)
 	edges := make(map[string]*models.ClientCLDataMapPeerMapEdge)
 
-	for _, client := range services.GlobalBeaconService.GetClients() {
+	for _, client := range services.GlobalBeaconService.GetConsensusClients() {
 		peerID := client.GetPeerID()
 		if _, ok := nodes[peerID]; !ok {
 			node := models.ClientCLPageDataPeerMapNode{
@@ -80,7 +80,7 @@ func buildPeerMapData() *models.ClientCLPageDataPeerMap {
 		}
 	}
 
-	for _, client := range services.GlobalBeaconService.GetClients() {
+	for _, client := range services.GlobalBeaconService.GetConsensusClients() {
 		peerId := client.GetPeerID()
 		peers := client.GetNodePeers()
 		for _, peer := range peers {
@@ -131,20 +131,20 @@ func buildPeerMapData() *models.ClientCLPageDataPeerMap {
 	return peerMap
 }
 
-func buildClientsPageData() (*models.ClientsCLPageData, time.Duration) {
+func buildCLClientsPageData() (*models.ClientsCLPageData, time.Duration) {
 	logrus.Debugf("clients page called")
 	pageData := &models.ClientsCLPageData{
 		Clients: []*models.ClientsCLPageDataClient{},
-		PeerMap: buildPeerMapData(),
+		PeerMap: buildCLPeerMapData(),
 	}
 	cacheTime := time.Duration(utils.Config.Chain.Config.SecondsPerSlot) * time.Second
 
 	aliases := map[string]string{}
-	for _, client := range services.GlobalBeaconService.GetClients() {
+	for _, client := range services.GlobalBeaconService.GetConsensusClients() {
 		aliases[client.GetPeerID()] = client.GetName()
 	}
 
-	for _, client := range services.GlobalBeaconService.GetClients() {
+	for _, client := range services.GlobalBeaconService.GetConsensusClients() {
 		lastHeadSlot, lastHeadRoot, clientRefresh := client.GetLastHead()
 		if lastHeadSlot < 0 {
 			lastHeadSlot = 0
