@@ -53,7 +53,7 @@ func NewConsolidationIndexer(indexer *IndexerCtx) *ConsolidationIndexer {
 
 	ci := &ConsolidationIndexer{
 		indexer:         indexer,
-		logger:          indexer.logger.WithField("indexer", "deposit"),
+		logger:          indexer.logger.WithField("indexer", "consolidation"),
 		batchSize:       batchSize,
 		contractAddress: common.HexToAddress(consolidationContractAddr),
 		forkStates:      map[beacon.ForkKey]*consolidationIndexerForkState{},
@@ -150,7 +150,7 @@ func (ds *ConsolidationIndexer) loadTransactionByHash(ctx context.Context, clien
 	return tx, err
 }
 
-func (ds *ConsolidationIndexer) loadHeaderByNumber(ctx context.Context, client *execution.Client, hash common.Hash) (*types.Header, error) {
+func (ds *ConsolidationIndexer) loadHeaderByHash(ctx context.Context, client *execution.Client, hash common.Hash) (*types.Header, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
@@ -223,7 +223,7 @@ func (ds *ConsolidationIndexer) processFinalizedBlocks(finalizedBlockNumber uint
 					return fmt.Errorf("could not load tx details (%v): %v", log.TxHash, err)
 				}
 
-				txBlockHeader, err = ds.loadHeaderByNumber(ctx, client, log.BlockHash)
+				txBlockHeader, err = ds.loadHeaderByHash(ctx, client, log.BlockHash)
 				if err != nil {
 					return fmt.Errorf("could not load block details (%v): %v", log.TxHash, err)
 				}
@@ -389,6 +389,7 @@ func (ds *ConsolidationIndexer) processRecentBlocksForFork(headFork *forkWithCli
 		var txHash []byte
 		var txDetails *types.Transaction
 		var txBlockHeader *types.Header
+		var clBlock []*beacon.Block
 
 		requestTxs := []*dbtypes.ConsolidationRequestTx{}
 
@@ -439,12 +440,23 @@ func (ds *ConsolidationIndexer) processRecentBlocksForFork(headFork *forkWithCli
 						return fmt.Errorf("could not load tx details (%v): %v", log.TxHash, err)
 					}
 
-					txBlockHeader, err = ds.loadHeaderByNumber(ctx, client, log.BlockHash)
+					clBlock = ds.indexer.beaconIndexer.GetBlocksByExecutionBlockHash(phase0.Hash32(log.BlockHash))
+
+					txHash = log.TxHash[:]
+				}
+
+				var blockTime uint64
+				if len(clBlock) > 0 {
+					blockTime = uint64(ds.indexer.chainState.SlotToTime(clBlock[0].Slot).Unix())
+				} else if txBlockHeader == nil || txBlockHeader.Hash() != log.BlockHash {
+					var err error
+
+					txBlockHeader, err = ds.loadHeaderByHash(ctx, client, log.BlockHash)
 					if err != nil {
 						return fmt.Errorf("could not load block details (%v): %v", log.TxHash, err)
 					}
 
-					txHash = log.TxHash[:]
+					blockTime = txBlockHeader.Time
 				}
 
 				txFrom, err := types.Sender(types.LatestSignerForChainID(txDetails.ChainId()), txDetails)
@@ -458,13 +470,13 @@ func (ds *ConsolidationIndexer) processRecentBlocksForFork(headFork *forkWithCli
 					continue
 				}
 
-				if clBlock := ds.indexer.beaconIndexer.GetBlocksByExecutionBlockHash(phase0.Hash32(log.BlockHash)); len(clBlock) > 0 {
+				if len(clBlock) > 0 {
 					requestTx.ForkId = uint64(clBlock[0].GetForkId())
 				} else {
 					requestTx.ForkId = uint64(headFork.forkId)
 				}
 
-				requestTx.BlockTime = txBlockHeader.Time
+				requestTx.BlockTime = blockTime
 				requestTx.TxSender = txFrom[:]
 				requestTx.TxTarget = txTo[:]
 
@@ -483,11 +495,11 @@ func (ds *ConsolidationIndexer) processRecentBlocksForFork(headFork *forkWithCli
 			}
 
 			if len(requestTxs) > 0 {
-				ds.logger.Infof("crawled recent consolidations for fork %v (%v-%v): %v deposits", headFork.forkId, startBlockNumber, toBlock, len(requestTxs))
+				ds.logger.Infof("crawled recent consolidations for fork %v (%v-%v): %v consolidations", headFork.forkId, startBlockNumber, toBlock, len(requestTxs))
 
 				err := ds.persistRecentRequestTxs(headFork.forkId, queueBlock, startQueueLen, requestTxs)
 				if err != nil {
-					return fmt.Errorf("could not persist deposit txs: %v", err)
+					return fmt.Errorf("could not persist consolidation txs: %v", err)
 				}
 
 				time.Sleep(1 * time.Second)
@@ -564,7 +576,7 @@ func (ds *ConsolidationIndexer) persistState(tx *sqlx.Tx) error {
 
 	err := db.SetExplorerState("indexer.consolidationstate", ds.state, tx)
 	if err != nil {
-		return fmt.Errorf("error while updating deposit state: %v", err)
+		return fmt.Errorf("error while updating consolidation tx indexer state: %v", err)
 	}
 
 	return nil
