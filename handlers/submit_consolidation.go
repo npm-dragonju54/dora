@@ -27,8 +27,8 @@ func SubmitConsolidation(w http.ResponseWriter, r *http.Request) {
 	)
 	var pageTemplate = templates.GetTemplate(submitConsolidationTemplateFiles...)
 
-	if !utils.Config.Frontend.ShowSubmitConsolidation {
-		handlePageError(w, r, errors.New("submit consolidation is not enabled"))
+	if !utils.Config.Frontend.ShowSubmitElRequests {
+		handlePageError(w, r, errors.New("submit el requests is not enabled"))
 		return
 	}
 
@@ -140,7 +140,7 @@ func handleSubmitConsolidationPageDataAjax(w http.ResponseWriter, r *http.Reques
 				Index:    uint64(validator.Index),
 				Pubkey:   validator.Validator.PublicKey.String(),
 				Balance:  uint64(validator.Balance),
-				CredType: fmt.Sprintf("%x", validator.Validator.WithdrawalCredentials[0]),
+				CredType: fmt.Sprintf("%02x", validator.Validator.WithdrawalCredentials[0]),
 				Status:   status,
 			})
 		}

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useAccount, useSendTransaction, usePrepareTransactionRequest } from 'wagmi';
+import { useAccount, useSendTransaction } from 'wagmi';
 import { useCall } from 'wagmi'
 import { useState } from 'react';
 import { IValidator } from './SubmitConsolidationsFormProps';
@@ -24,7 +24,6 @@ const ConsolidationReview = (props: IConsolidationReviewProps) => {
     data: "0x",
 		chain: chain,
 	});
-  const prepareRequest = usePrepareTransactionRequest();
   const submitRequest = useSendTransaction();
 
   useEffect(() => {
@@ -40,9 +39,12 @@ const ConsolidationReview = (props: IConsolidationReviewProps) => {
   let isPreElectra = false;
   let requiredFee = 0n;
   let requestFee = 0n;
+  let failedQueueLength = false;
   if (consolidationQueueLengthCall.isFetched && consolidationQueueLengthCall.data) {
     var queueLenHex = consolidationQueueLengthCall.data.data as string;
-    if (queueLenHex == "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") {
+    if (!queueLenHex) {
+      failedQueueLength = true;
+    } else if (queueLenHex == "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") {
       isPreElectra = true;
     } else {
       queueLength = BigInt(queueLenHex);
@@ -76,6 +78,10 @@ const ConsolidationReview = (props: IConsolidationReviewProps) => {
           <button className="btn btn-primary mt-2" onClick={() => consolidationQueueLengthCall.refetch()}>
             Retry
           </button>
+        </div>
+      : failedQueueLength ?
+        <div className="alert alert-danger" role="alert">
+          Error loading queue length from consolidation contract. (check contract address: {props.consolidationContract})
         </div>
       : !consolidationQueueLengthCall.isFetched ?
         <p>Loading...</p>
