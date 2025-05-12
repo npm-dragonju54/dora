@@ -1,7 +1,7 @@
 {{ define "page" }}
   <div class="container mt-2">
     <div class="d-md-flex py-2 justify-content-md-between">
-      <h1 class="h4 mb-1 mb-md-0"><i class="fas fa-cube mx-2"></i>Slots</h1>
+      <h1 class="h4 mb-1 mb-md-0"><i class="fas fa-table-list mx-2"></i>Slots</h1>
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb font-size-1 mb-0" style="padding:0; background-color:transparent;">
           <li class="breadcrumb-item"><a href="/" title="Home">Home</a></li>
@@ -41,19 +41,19 @@
                   <option value="8" {{ if .DisplayDeposits }}selected{{ end }}>Deposits/Exits</option>
                   <option value="9" {{ if .DisplaySlashings }}selected{{ end }}>Slashings</option>
                   <option value="10" {{ if .DisplayTxCount }}selected{{ end }}>Tx / Blob Count</option>
+                  <option value="14" {{ if .DisplayGasUsage }}selected{{ end }}>Gas Usage</option>
                   <option value="11" {{ if .DisplaySyncAgg }}selected{{ end }}>Sync Agg</option>
+                  <option value="16" {{ if .DisplayMevBlock }}selected{{ end }}>MEV Block</option>
+                  <option value="15" {{ if .DisplayGasLimit }}selected{{ end }}>Gas Limit</option>
                   <option value="12" {{ if .DisplayGraffiti }}selected{{ end }}>Graffiti</option>
                   <option value="13" {{ if .DisplayElExtraData }}selected{{ end }}>Extra Data</option>
-                  <option value="14" {{ if .DisplayGasUsage }}selected{{ end }}>Gas Usage</option>
-                  <option value="15" {{ if .DisplayGasLimit }}selected{{ end }}>Gas Limit</option>
-                  <option value="16" {{ if .DisplayMevBlock }}selected{{ end }}>MEV Block</option>
                 </select>
               </div>
             </div>
             <div class="col-3 col-md-3 text-end">
               <div class="px-2">
                 <a href="/slots/filtered">
-                  <i class="fas fa-filter mx-2"></i>Filter Blocks
+                  <i class="fas fa-filter mx-2"></i>Filter Slots
                 </a>
               </div>
             </div>
@@ -78,12 +78,12 @@
                 {{ end }}
                 {{ if .DisplaySlashings }}<th><span data-toggle="tooltip" data-placement="top" title="Proposer Slashings / Attester Slashings">Slashings</span></th>{{ end }}
                 {{ if .DisplayTxCount }}<th>Txs<span class="d-none d-lg-inline"> / Blobs</span></th>{{ end }}
+                {{ if .DisplayGasUsage }}<th>Gas Usage</th>{{ end }}
                 {{ if .DisplaySyncAgg }}<th>Sync<span class="d-none d-lg-inline"> Agg</span> %</th>{{ end }}
+                {{ if .DisplayMevBlock }}<th>MEV Block</th>{{ end }}
+                {{ if .DisplayGasLimit }}<th>Gas Limit</th>{{ end }}
                 {{ if .DisplayGraffiti }}<th>Graffiti</th>{{ end }}
                 {{ if .DisplayElExtraData }}<th>Extra Data</th>{{ end }}
-                {{ if .DisplayGasUsage }}<th>Gas Usage</th>{{ end }}
-                {{ if .DisplayGasLimit }}<th>Gas Limit</th>{{ end }}
-                {{ if .DisplayMevBlock }}<th>MEV Block</th>{{ end }}
               </tr>
             </thead>
             {{ if gt .SlotCount 0 }}
@@ -142,9 +142,6 @@
                       {{ if $g.DisplayDeposits }}<td>{{ if not (eq $slot.Status 0) }}{{ $slot.DepositCount }} / {{ $slot.ExitCount }}{{ end }}</td>{{ end }}
                       {{ if $g.DisplaySlashings }}<td>{{ if not (eq $slot.Status 0) }}{{ $slot.ProposerSlashingCount }} / {{ $slot.AttesterSlashingCount }}{{ end }}</td>{{ end }}
                       {{ if $g.DisplayTxCount }}<td>{{ if not (eq $slot.Status 0) }}{{ $slot.EthTransactionCount }} / {{ $slot.BlobCount }}{{ end }}</td>{{ end }}
-                      {{ if $g.DisplaySyncAgg }}<td>{{ if not (eq $slot.Status 0) }}{{ formatFloat $slot.SyncParticipation 2 }}%{{ end }}</td>{{ end }}
-                      {{ if $g.DisplayGraffiti }}<td>{{ if not (eq $slot.Status 0) }}{{ formatGraffiti $slot.Graffiti }}{{ end }}</td>{{ end }}
-                      {{ if $g.DisplayElExtraData }}<td>{{ if not (eq $slot.Status 0) }}{{ formatGraffiti $slot.ElExtraData }}{{ end }}</td>{{ end }}
                       {{ if $g.DisplayGasUsage }}<td>{{ if not (eq $slot.Status 0) }}
                         <div style="position:relative;width:inherit;height:inherit;">
                           {{ formatAddCommas $slot.GasUsed }} <small class="text-muted ml-3">({{ formatFloat (percentage $slot.GasUsed $slot.GasLimit) 2 }}%)</small>
@@ -153,7 +150,7 @@
                           </div>
                         </div>
                       {{ end }}</td>{{ end }}
-                      {{ if $g.DisplayGasLimit }}<td>{{ if not (eq $slot.Status 0) }}{{ formatFloat (div (float64 $slot.GasLimit) 1000000) 2 }} M{{ end }}</td>{{ end }}
+                      {{ if $g.DisplaySyncAgg }}<td>{{ if not (eq $slot.Status 0) }}{{ formatFloat $slot.SyncParticipation 2 }}%{{ end }}</td>{{ end }}
                       {{ if $g.DisplayMevBlock }}<td>{{ if not (eq $slot.Status 0) }}
                         {{ if $slot.IsMevBlock }}
                           <span class="badge rounded-pill text-bg-success" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ $slot.MevBlockRelays }}">Yes</span>
@@ -161,6 +158,9 @@
                           <span class="badge rounded-pill text-bg-secondary">No</span>
                         {{ end }}
                       {{ end }}</td>{{ end }}
+                      {{ if $g.DisplayGasLimit }}<td>{{ if not (eq $slot.Status 0) }}{{ formatFloat (div (float64 $slot.GasLimit) 1000000) 2 }} M{{ end }}</td>{{ end }}
+                      {{ if $g.DisplayGraffiti }}<td>{{ if not (eq $slot.Status 0) }}{{ formatGraffiti $slot.Graffiti }}{{ end }}</td>{{ end }}
+                      {{ if $g.DisplayElExtraData }}<td>{{ if not (eq $slot.Status 0) }}{{ formatGraffiti $slot.ElExtraData }}{{ end }}</td>{{ end }}
                     {{ else }}
                       {{ $colCount := 0 }}
                       {{ if $g.DisplayProposer }}{{ $colCount = add $colCount 1 }}{{ end }}
@@ -168,12 +168,12 @@
                       {{ if $g.DisplayDeposits }}{{ $colCount = add $colCount 1 }}{{ end }}
                       {{ if $g.DisplaySlashings }}{{ $colCount = add $colCount 1 }}{{ end }}
                       {{ if $g.DisplayTxCount }}{{ $colCount = add $colCount 1 }}{{ end }}
+                      {{ if $g.DisplayGasUsage }}{{ $colCount = add $colCount 1 }}{{ end }}
                       {{ if $g.DisplaySyncAgg }}{{ $colCount = add $colCount 1 }}{{ end }}
+                      {{ if $g.DisplayMevBlock }}{{ $colCount = add $colCount 1 }}{{ end }}
+                      {{ if $g.DisplayGasLimit }}{{ $colCount = add $colCount 1 }}{{ end }}
                       {{ if $g.DisplayGraffiti }}{{ $colCount = add $colCount 1 }}{{ end }}
                       {{ if $g.DisplayElExtraData }}{{ $colCount = add $colCount 1 }}{{ end }}
-                      {{ if $g.DisplayGasUsage }}{{ $colCount = add $colCount 1 }}{{ end }}
-                      {{ if $g.DisplayGasLimit }}{{ $colCount = add $colCount 1 }}{{ end }}
-                      {{ if $g.DisplayMevBlock }}{{ $colCount = add $colCount 1 }}{{ end }}
                       {{ if gt $colCount 0 }}<td colspan="{{ $colCount }}">Not indexed yet</td>{{ end }}
                     {{ end }}
                     

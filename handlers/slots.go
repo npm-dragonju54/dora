@@ -107,10 +107,10 @@ func buildSlotsPageData(firstSlot uint64, pageSize uint64, displayColumns string
 			10: true,
 			11: true,
 			12: true,
-			13: true,
-			14: true,
-			15: true,
-			16: true,
+			13: false,
+			14: false,
+			15: false,
+			16: false,
 		}
 	} else {
 		for col := range displayMap {
